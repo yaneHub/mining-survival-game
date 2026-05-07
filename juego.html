@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sobrevive en la Mina - Sonido de entrada al inicio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.1/howler.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Urbanist:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* (mismo estilo que antes, sin cambios) */
+        :root {
+            --hazard-yellow: #FFD700;
+            --danger-red: #FF3131;
+            --safety-black: #0c0c0c;
+        }
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #000;
+            font-family: 'Urbanist', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            color: white;
+        }
+        .pixel-font { font-family: 'Press+Start+2P', cursive; }
+        .mobile-viewport {
+            width: 100vw;
+            height: 100vh;
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+            background: radial-gradient(circle at 20% 30%, #1a1a1a, #000000);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-left: 1px solid #333;
+            border-right: 1px solid #333;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+        }
+        .mine-dust {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .dust-particle {
+            position: absolute;
+            background: rgba(255,215,0,0.2);
+            border-radius: 50%;
+            animation: floatDust 8s infinite linear;
+        }
+        @keyframes floatDust {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.6; }
+            90% { opacity: 0.6; }
+            100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+        }
+        .hazard-border {
+            background: repeating-linear-gradient(-45deg, var(--hazard-yellow), var(--hazard-yellow) 20px, #000 20px, #000 40px);
+            height: 12px;
+            width: 100%;
+            z-index: 20;
+        }
+        .screen { display: none; flex: 1; flex-direction: column; padding: 25px; position: relative; z-index: 10; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); }
+        .screen.active { display: flex; }
+        .btn-arcade {
+            background: linear-gradient(145deg, #FFD700, #e6b800);
+            color: black;
+            font-weight: 900;
+            padding: 22px;
+            border-radius: 60px;
+            text-transform: uppercase;
+            box-shadow: 0 8px 0 #b8860b;
+            transition: all 0.08s linear;
+            font-size: 1.2rem;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            border: none;
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #b8860b;
+        }
+        .btn-arcade.disabled {
+            opacity: 0.5;
+            transform: none;
+            pointer-events: none;
+        }
+        .btn-option {
+            background: #1e1e1e;
+            border: 2px solid #333;
+            padding: 18px;
+            border-radius: 20px;
+            text-align: left;
+            width: 100%;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.1s;
+            cursor: pointer;
+        }
+        .btn-option:active { transform: scale(0.98); background: #2a2a2a; border-color: var(--hazard-yellow); }
+        .balloon {
+            width: 95px;
+            height: 115px;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 8px;
+            font-weight: 900;
+            font-size: 12px;
+            color: white;
+            animation: floatBalloon 5s ease-in-out infinite;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3), inset -5px -5px 0 rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.1s;
+            text-shadow: 1px 1px 0 black;
+        }
+        .balloon::after {
+            content: "";
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            width: 2px;
+            height: 25px;
+            background: #aaa;
+            box-shadow: 0 0 2px white;
+        }
+        .balloon:active { transform: scale(0.95); }
+        @keyframes floatBalloon {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-25px) rotate(2deg); }
+        }
+        .hole {
+            width: 100px;
+            height: 50px;
+            background: #2c1e16;
+            border-radius: 50%;
+            position: relative;
+            margin: 30px auto;
+            box-shadow: inset 0 12px 12px rgba(0,0,0,0.6);
+        }
+        .mole {
+            width: 85px;
+            height: 85px;
+            background: #a55d35;
+            border-radius: 50% 50% 40% 40%;
+            position: absolute;
+            bottom: 15px;
+            left: 7.5px;
+            transition: transform 0.18s cubic-bezier(0.34, 1.2, 0.64, 1);
+            transform: translateY(110%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            background-color: #7a4a2a;
+            border: 3px solid #5d3a1e;
+            cursor: pointer;
+            pointer-events: none;
+            box-shadow: 0 0 0 rgba(0,0,0,0.3);
+            line-height: 1.2;
+            padding: 4px;
+        }
+        .mole.up {
+            transform: translateY(0);
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        .mole:active { transform: translateY(5px) scale(0.96); }
+        .mole span {
+            display: block;
+            font-size: 26px;
+        }
+        .falling-rock {
+            width: 85px;
+            height: 85px;
+            background: #4a4a4a;
+            border-radius: 40% 60% 30% 70%;
+            position: absolute;
+            top: -120px;
+            box-shadow: inset -12px -8px 0 #2a2a2a, 0 5px 15px black;
+            transition: top 0.55s linear;
+            font-size: 55px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #5a5a5a;
+        }
+        .miner-sprite {
+            font-size: 90px;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: left 0.2s ease-out;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+        }
+        .progress-bar {
+            height: 12px;
+            background: #222;
+            width: 100%;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: repeating-linear-gradient(90deg, #FFD700, #FFD700 10px, #e6a800 10px, #e6a800 20px);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .shake {
+            animation: shakeAnim 0.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .scanlines {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.1) 0px, rgba(0,0,0,0.1) 2px, transparent 2px, transparent 6px);
+            pointer-events: none;
+            z-index: 100;
+        }
+        .heart-beat {
+            animation: pulseHeart 0.5s ease-in-out;
+        }
+        @keyframes pulseHeart {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); color: #ff6666; }
+        }
+        .glow-text {
+            text-shadow: 0 0 8px #FFD700;
+        }
+        .mute-btn {
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #FFD700;
+            border-radius: 50px;
+            padding: 6px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(4px);
+            z-index: 200;
+        }
+        .mute-btn i {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="mobile-viewport" id="viewport">
+    <div class="mine-dust" id="dustCanvas"></div>
+    <div class="scanlines"></div>
+    <div class="hazard-border"></div>
+
+    <!-- INICIO -->
+    <div id="screen-home" class="screen active justify-center items-center text-center">
+        <div class="mb-8">
+            <i class="fa-solid fa-helmet-safety text-8xl text-yellow-400 mb-6 block animate-bounce"></i>
+            <h1 class="text-6xl font-black uppercase leading-none tracking-tighter mb-4">SOBREVIVE<br><span class="text-yellow-400 text-7xl glow-text">EN LA MINA</span></h1>
+            <p class="text-xl font-bold text-gray-300">Cumple las normas del DS 024</p>
+        </div>
+        <!-- Botón INGRESAR con sonido de entrada al instante -->
+        <button id="btnIngresar" class="btn-arcade w-72 text-2xl">INGRESAR <i class="fa-solid fa-hard-hat"></i></button>
+        <p class="mt-12 text-[10px] pixel-font tracking-[4px] text-gray-600">SEGURIDAD PRIMERO</p>
+    </div>
+
+    <!-- INSTRUCCIONES -->
+    <div id="screen-intro" class="screen justify-between py-8">
+        <div class="text-center">
+            <div class="bg-yellow-400 text-black p-4 inline-block rounded-full mb-6">
+                <i class="fa-solid fa-clipboard-list text-5xl"></i>
+            </div>
+            <h2 class="text-4xl font-black mb-4 border-b-4 border-yellow-400 pb-2 inline-block">INSTRUCCIONES</h2>
+            <div class="space-y-5 text-left px-2 mt-8">
+                <p class="text-lg leading-relaxed">Responde <b class="text-yellow-400">correctamente</b> cada desafío para avanzar. ¡Cuidado con los riesgos!</p>
+                <div class="flex gap-5 items-center bg-white/10 p-4 rounded-2xl">
+                    <div class="text-red-500 text-4xl flex gap-1">❤️❤️❤️</div>
+                    <p class="text-md font-bold">3 vidas. Pierdes una si fallas o te golpea una roca.</p>
+                </div>
+            </div>
+        </div>
+        <button id="btnEntendido" class="btn-arcade">ENTENDIDO, A TRABAJAR</button>
+    </div>
+
+    <!-- JUEGO PRINCIPAL -->
+    <div id="screen-game" class="screen">
+        <div class="flex justify-between items-center mb-1">
+            <span class="pixel-font text-[9px] text-yellow-400">TURNO MINERO</span>
+            <div class="flex items-center gap-3">
+                <div id="lives-display" class="flex gap-2 text-red-500 text-2xl"></div>
+                <button id="muteButton" class="mute-btn"><i class="fa-solid fa-volume-high"></i> <span>Mute</span></button>
+            </div>
+        </div>
+        <div class="progress-bar"><div id="progress" class="progress-fill"></div></div>
+        <div id="game-content" class="flex-1 flex flex-col mt-4">
+            <div id="question-header" class="bg-black/50 p-4 rounded-2xl border-2 border-yellow-400/40 mb-5 text-center backdrop-blur-sm">
+                <h3 id="question-text" class="text-xl font-black leading-tight"></h3>
+            </div>
+            <div id="interaction-area" class="flex-1 relative overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div id="screen-feedback" class="screen items-center justify-center text-center">
+        <div id="feedback-icon" class="text-9xl mb-5 animate-pulse"></div>
+        <h2 id="feedback-title" class="text-5xl font-black mb-4"></h2>
+        <p id="feedback-desc" class="text-xl text-gray-300 mb-10 px-4"></p>
+        <button id="feedback-next-btn" class="btn-arcade w-64">CONTINUAR</button>
+    </div>
+
+    <!-- FINAL -->
+    <div id="screen-end" class="screen items-center justify-center text-center">
+        <div id="end-visual" class="text-[150px] mb-6"></div>
+        <h2 id="end-title" class="text-5xl font-black mb-4"></h2>
+        <p id="end-text" class="text-lg text-gray-300 mb-10 px-6"></p>
+        <button onclick="location.reload()" class="btn-arcade w-64">REINICIAR MINA</button>
+    </div>
+
+    <div class="hazard-border"></div>
+</div>
+
+<script>
+    // ========== SISTEMA DE SONIDOS LOCALES ==========
+    const SOUNDS = {
+        entrada: new Howl({
+            src: ['sonidos/entrada.mp3'],
+            volume: 0.8
+        }),
+        bgMusic: new Howl({
+            src: ['sonidos/fondosound.mp3'],
+            loop: true,
+            volume: 0.25,
+            html5: true
+        }),
+        correct: new Howl({
+            src: ['sonidos/correcto.mp3'],
+            volume: 0.7
+        }),
+        wrong: new Howl({
+            src: ['sonidos/incorrecto.mp3'],
+            volume: 0.7
+        }),
+        win: new Howl({
+            src: ['sonidos/ganosound.mp3'],
+            volume: 0.8
+        }),
+        lose: new Howl({
+            src: ['sonidos/perdiosound.mp3'],
+            volume: 0.8
+        }),
+        hit: new Howl({
+            src: ['sonidos/golpe.mp3'],
+            volume: 0.7
+        })
+    };
+
+    let isMuted = false;
+    let audioUnlocked = false;
+
+    function unlockAudio() {
+        if (audioUnlocked) return;
+        if (Howler.ctx && Howler.ctx.state === 'suspended') {
+            Howler.ctx.resume();
+        }
+        audioUnlocked = true;
+    }
+
+    function playSound(soundName) {
+        try {
+            unlockAudio();
+            const sound = SOUNDS[soundName];
+            if (sound && !isMuted) {
+                if (sound.playing()) sound.stop();
+                sound.play();
+            }
+        } catch(e) {
+            console.warn("Audio error:", e);
+        }
+    }
+
+    function stopSound(soundName) {
+        const sound = SOUNDS[soundName];
+        if (sound && sound.playing()) sound.stop();
+    }
+
+    function startBackgroundMusic() {
+        unlockAudio();
+        if (!SOUNDS.bgMusic.playing()) {
+            SOUNDS.bgMusic.play();
+        }
+    }
+
+    function stopBackgroundMusic() {
+        if (SOUNDS.bgMusic.playing()) SOUNDS.bgMusic.stop();
+    }
+
+    // Botón mute
+    const muteBtn = document.getElementById('muteButton');
+    const muteIcon = muteBtn.querySelector('i');
+    const muteText = muteBtn.querySelector('span');
+
+    function toggleMute() {
+        isMuted = !isMuted;
+        Howler.mute(isMuted);
+        if (isMuted) {
+            muteIcon.className = 'fa-solid fa-volume-xmark';
+            muteText.innerText = 'Unmute';
+        } else {
+            muteIcon.className = 'fa-solid fa-volume-high';
+            muteText.innerText = 'Mute';
+        }
+    }
+    muteBtn.addEventListener('click', toggleMute);
+    // ================================================
+
+    // ---------- BASE DE DATOS (SIN CAMBIOS) ----------
+    const database = [
+        { id: 1, type: "quiz", q: "🚧 INGRESO A LA MINA\n¿Qué es OBLIGATORIO antes de entrar?", a: ["Solo llevar casco", "Revisar equipo de protección personal", "Entrar rápido", "Esperar a otros"], c: 1 },
+        { id: 2, type: "balloon", q: "⛑️ EPP BÁSICO\n¿Cuál es un EPP esencial en minería?", a: ["Lentes de sol", "Casco, botas y lámpara", "Guantes de tela", "Chaqueta de cuero"], c: 1 },
+        { id: 3, type: "quiz", q: "⚠️ ROCAS SUELTAS\nVes rocas sueltas en el techo, ¿qué haces?", a: ["Ignorar", "Pasar rápido", "Reportar y señalizar", "Tomar foto"], c: 2 },
+        { id: 4, type: "mole", q: "🚨 EMERGENCIA\nPrimera acción ante una alarma:", a: ["Correr sin rumbo", "Seguir plan de emergencia", "Llamar a casa", "Esconderse"], c: 1 },
+        { id: 5, type: "quiz", q: "🔌 SEGURIDAD ELÉCTRICA\nAntes de reparar un equipo eléctrico:", a: ["Apagar solamente", "Desconectar y verificar tensión cero", "Usar guantes de aseo", "Golpear para probar"], c: 1 },
+        { id: 6, type: "balloon", q: "🚜 MAQUINARIA PESADA\nAntes de operar, debes:", a: ["Usar directo", "Revisar estado y condiciones", "Pedir un café", "Encender y acelerar"], c: 1 },
+        { id: 7, type: "quiz", q: "🧪 SUSTANCIA DESCONOCIDA\nSi encuentras un químico sin etiqueta:", a: ["Tocarlo", "Olerlo", "Reportar y evitar contacto", "Ignorarlo"], c: 2 },
+        { id: 8, type: "mole", q: "😴 FATIGA EXTREMA\nTrabajar con sueño puede causar:", a: ["Mayor rendimiento", "Accidentes graves", "Más rapidez", "Ningún riesgo"], c: 1 },
+        { id: 9, type: "quiz", q: "📢 COMUNICACIÓN EFICAZ\nEn la mina, la comunicación debe ser:", a: ["Opcional", "Clara y constante", "Solo jefes", "Gestos solamente"], c: 1 },
+        { id: 10, type: "quiz", q: "🏁 OBJETIVO FINAL\n¿Cuál es la prioridad del minero?", a: ["Terminar rápido", "Evitar supervisión", "Trabajar con seguridad", "Horas extra"], c: 2 },
+        { id: 11, type: "dodge", q: "💥 ¡ALERTA! ROCA EN CAÍDA", a: ["Izquierda", "Derecha"], c: null }
+    ];
+
+    let currentLvl = 0;
+    let lives = 3;
+    let activeIntervals = [];
+    let activeTimeouts = [];
+
+    function clearAllTimers() {
+        activeIntervals.forEach(clearInterval);
+        activeTimeouts.forEach(clearTimeout);
+        activeIntervals = [];
+        activeTimeouts = [];
+    }
+
+    function createDust() {
+        const container = document.getElementById('dustCanvas');
+        for (let i = 0; i < 35; i++) {
+            let dust = document.createElement('div');
+            dust.classList.add('dust-particle');
+            let size = 2 + Math.random() * 6;
+            dust.style.width = size + 'px';
+            dust.style.height = size + 'px';
+            dust.style.left = Math.random() * 100 + '%';
+            dust.style.animationDelay = Math.random() * 8 + 's';
+            dust.style.animationDuration = 5 + Math.random() * 7 + 's';
+            dust.style.opacity = 0.2 + Math.random() * 0.5;
+            container.appendChild(dust);
+        }
+    }
+    createDust();
+
+    function goTo(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function updateStats() {
+        const livesDiv = document.getElementById('lives-display');
+        livesDiv.innerHTML = '';
+        for (let i = 0; i < lives; i++) {
+            let heart = document.createElement('i');
+            heart.className = 'fa-solid fa-heart text-red-500 text-3xl';
+            livesDiv.appendChild(heart);
+        }
+        if(lives === 1) livesDiv.classList.add('heart-beat');
+        else livesDiv.classList.remove('heart-beat');
+        document.getElementById('progress').style.width = `${(currentLvl / database.length) * 100}%`;
+    }
+
+    // NUEVO: función para ingresar con sonido de entrada
+    function entrarConSonido() {
+        playSound('entrada');          // suena entrada.mp3 inmediatamente
+        // Pequeña pausa para que el sonido arranque, luego muestra instrucciones
+        setTimeout(() => {
+            goTo('screen-intro');
+        }, 200);
+    }
+
+    // Modifico startGame para cuando se hace clic en "ENTENDIDO"
+    function startGame() {
+        stopSound('entrada');          // por si aún se escucha
+        currentLvl = 0;
+        lives = 3;
+        clearAllTimers();
+        startBackgroundMusic();        // comienza la música de fondo
+        goTo('screen-game');
+        loadLevel();
+    }
+
+    // El resto de funciones (loadLevel, initDodgeGame, showDodgeResult, checkAnswer, nextLevel, showFinal)
+    // permanecen exactamente igual que en la versión anterior.
+    // (Se copian a continuación para mantener la integridad)
+    
+    async function loadLevel() {
+        updateStats();
+        clearAllTimers();
+        const level = database[currentLvl];
+        const area = document.getElementById('interaction-area');
+        const header = document.getElementById('question-text');
+        const headerContainer = document.getElementById('question-header');
+        
+        header.innerText = level.q;
+        area.innerHTML = '';
+        headerContainer.style.display = 'block';
+
+        if (level.type === "quiz") {
+            level.a.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerHTML = `<div class="w-10 h-10 bg-yellow-400 text-black flex items-center justify-center font-black rounded-full">${String.fromCharCode(65 + idx)}</div><span class="text-md font-bold flex-1">${opt}</span>`;
+                btn.onclick = () => checkAnswer(idx === level.c);
+                area.appendChild(btn);
+            });
+        } 
+        else if (level.type === "balloon") {
+            const colors = ['#E34234', '#FFD966', '#3CB371', '#4A90E2'];
+            level.a.forEach((opt, idx) => {
+                const b = document.createElement('div');
+                b.className = 'balloon';
+                b.style.backgroundColor = colors[idx % colors.length];
+                b.style.left = (10 + (idx * 22) + Math.random() * 5) + '%';
+                b.style.top = (20 + Math.random() * 50) + '%';
+                b.style.animationDelay = (idx * 0.3) + 's';
+                b.innerText = opt;
+                b.onclick = () => checkAnswer(idx === level.c);
+                area.appendChild(b);
+            });
+        }
+        else if (level.type === "mole") {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-2 gap-3 h-full items-center';
+            level.a.forEach((opt, idx) => {
+                const hole = document.createElement('div');
+                hole.className = 'hole';
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.innerHTML = `<span>${opt.length > 20 ? opt.substring(0,18)+'…' : opt}</span><span style="font-size:24px;">🐭</span>`;
+                mole.onclick = (e) => { e.stopPropagation(); checkAnswer(idx === level.c); };
+                hole.appendChild(mole);
+                grid.appendChild(hole);
+                let interval = setInterval(() => {
+                    if (mole.classList.contains('up')) mole.classList.remove('up');
+                    else mole.classList.add('up');
+                }, 800 + Math.random() * 1200);
+                activeIntervals.push(interval);
+            });
+            area.appendChild(grid);
+        }
+        else if (level.type === "dodge") {
+            headerContainer.style.display = 'none';
+            area.innerHTML = `
+                <div id="dodge-ui" class="flex flex-col items-center justify-center h-full">
+                    <div class="text-5xl font-black text-red-500 mb-4 animate-pulse">⚠️ ¡ROCAS SUELTAS! ⚠️</div>
+                    <button id="startReactBtn" class="btn-arcade w-56">REACCIONAR 🪨</button>
+                </div>
+            `;
+            document.getElementById('startReactBtn').onclick = () => initDodgeGame();
+        }
+    }
+
+    let dodgeResponded = false;
+
+    function initDodgeGame() {
+        const area = document.getElementById('interaction-area');
+        const rockSide = Math.random() > 0.5 ? 'left' : 'right';
+        dodgeResponded = false;
+        
+        area.innerHTML = `
+            <div class="relative h-full w-full">
+                <div id="rockObj" class="falling-rock" style="${rockSide === 'left' ? 'left: 20%' : 'left: 65%'}">🪨</div>
+                <div id="minerChar" class="miner-sprite">👷‍♂️</div>
+                <div class="absolute bottom-10 w-full flex justify-around px-4 gap-4">
+                    <button id="moveLeft" class="btn-arcade w-36 text-2xl">⬅️ IZQ</button>
+                    <button id="moveRight" class="btn-arcade w-36 text-2xl">DER ➡️</button>
+                </div>
+            </div>
+        `;
+
+        const leftBtn = document.getElementById('moveLeft');
+        const rightBtn = document.getElementById('moveRight');
+        const rock = document.getElementById('rockObj');
+
+        function makeMove(choice) {
+            if (dodgeResponded) return;
+            dodgeResponded = true;
+            leftBtn.disabled = true; rightBtn.disabled = true;
+            leftBtn.classList.add('disabled'); rightBtn.classList.add('disabled');
+            
+            const miner = document.getElementById('minerChar');
+            if (choice === 'left') miner.style.left = '22%';
+            else miner.style.left = '72%';
+            
+            setTimeout(() => {
+                const saved = (choice !== rockSide);
+                showDodgeResult(saved);
+            }, 300);
+        }
+
+        leftBtn.onclick = () => makeMove('left');
+        rightBtn.onclick = () => makeMove('right');
+
+        let timeout = setTimeout(() => {
+            if (!dodgeResponded) {
+                dodgeResponded = true;
+                leftBtn.disabled = true; rightBtn.disabled = true;
+                showDodgeResult(false);
+            }
+        }, 1800);
+        activeTimeouts.push(timeout);
+        
+        setTimeout(() => { if(rock) rock.style.top = '75%'; }, 200);
+    }
+
+    function showDodgeResult(success) {
+        if (!success) {
+            playSound('hit');
+        }
+        goTo('screen-feedback');
+        clearAllTimers();
+        const icon = document.getElementById('feedback-icon');
+        const title = document.getElementById('feedback-title');
+        const desc = document.getElementById('feedback-desc');
+        const btn = document.getElementById('feedback-next-btn');
+
+        if (success) {
+            icon.innerHTML = '<i class="fa-solid fa-person-running text-green-400"></i>';
+            title.innerText = "¡ESQUIVASTE!";
+            title.className = "text-5xl font-black mb-4 text-green-400";
+            desc.innerText = "Reflejos de minero profesional";
+            btn.onclick = nextLevel;
+        } else {
+            lives--;
+            document.getElementById('viewport').classList.add('shake');
+            setTimeout(() => document.getElementById('viewport').classList.remove('shake'), 400);
+            if (navigator.vibrate) navigator.vibrate(200);
+            icon.innerHTML = '<i class="fa-solid fa-burst text-red-500"></i>';
+            title.innerText = "GOLPE DIRECTO";
+            title.className = "text-5xl font-black mb-4 text-red-500";
+            desc.innerText = "La roca te impactó... pierdes una vida.";
+            
+            if (lives <= 0) {
+                btn.onclick = () => showFinal(false);
+            } else {
+                btn.onclick = () => {
+                    goTo('screen-game');
+                    loadLevel();
+                };
+            }
+        }
+        updateStats();
+    }
+
+    function checkAnswer(correct) {
+        if (correct) {
+            playSound('correct');
+        } else {
+            playSound('wrong');
+        }
+        goTo('screen-feedback');
+        clearAllTimers();
+        const icon = document.getElementById('feedback-icon');
+        const title = document.getElementById('feedback-title');
+        const desc = document.getElementById('feedback-desc');
+        const btn = document.getElementById('feedback-next-btn');
+
+        if (correct) {
+            icon.innerHTML = '<i class="fa-regular fa-circle-check text-green-500"></i>';
+            title.innerText = "¡RESPUESTA SEGURA!";
+            title.className = "text-4xl font-black mb-4 text-green-500";
+            desc.innerText = "Buen trabajo, avanzas.";
+            btn.onclick = nextLevel;
+        } else {
+            lives--;
+            document.getElementById('viewport').classList.add('shake');
+            setTimeout(() => document.getElementById('viewport').classList.remove('shake'), 400);
+            if (navigator.vibrate) navigator.vibrate(100);
+            icon.innerHTML = '<i class="fa-solid fa-skull-crossbones text-red-500"></i>';
+            title.innerText = "FALLO DE SEGURIDAD";
+            title.className = "text-4xl font-black mb-4 text-red-500";
+            desc.innerText = "Has cometido un error crítico.";
+            
+            if (lives <= 0) {
+                btn.onclick = () => showFinal(false);
+            } else {
+                btn.onclick = () => {
+                    goTo('screen-game');
+                    loadLevel();
+                };
+            }
+        }
+        updateStats();
+    }
+
+    function nextLevel() {
+        currentLvl++;
+        if (currentLvl >= database.length) {
+            showFinal(true);
+        } else {
+            goTo('screen-game');
+            loadLevel();
+        }
+    }
+
+    function showFinal(win) {
+        stopBackgroundMusic();
+        goTo('screen-end');
+        clearAllTimers();
+        const iconDiv = document.getElementById('end-visual');
+        const title = document.getElementById('end-title');
+        const text = document.getElementById('end-text');
+
+        if (win) {
+            playSound('win');
+            iconDiv.innerHTML = '🏆⛏️';
+            title.innerText = "¡JORNADA COMPLETA!";
+            title.className = "text-5xl font-black mb-6 text-green-500";
+            text.innerText = "Aplicaste todas las medidas del DS 024. ¡Regresas sano a casa!";
+        } else {
+            playSound('lose');
+            iconDiv.innerHTML = '💀⚰️';
+            title.innerText = "ACCIDENTE MORTAL";
+            title.className = "text-5xl font-black mb-6 text-red-500";
+            text.innerText = "Los riesgos vencieron. Repasa la seguridad minera e inténtalo de nuevo.";
+        }
+    }
+
+    // Asignar eventos a los botones después de cargar el DOM
+    document.getElementById('btnIngresar').onclick = entrarConSonido;
+    document.getElementById('btnEntendido').onclick = startGame;
+</script>
+</body>
+</html>
